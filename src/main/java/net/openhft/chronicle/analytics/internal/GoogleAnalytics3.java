@@ -57,10 +57,12 @@ final class GoogleAnalytics3 extends AbstractGoogleAnalytics implements Analytic
         final Map<String, String> combined = new LinkedHashMap<>(eventParameters);
         combined.putAll(userProperties);
 
+        // Custom dimensions: keys are built without locale formatting so they stay ASCII (cd1, cd2, ...)
+        // and values are form-encoded like every other parameter.
         final AtomicInteger cnt = new AtomicInteger();
         combined.entrySet().stream()
                 .limit(20)
-                .map(e -> String.format("cd%d=%s", cnt.incrementAndGet(), e.getValue()))
+                .map(e -> "cd" + cnt.incrementAndGet() + "=" + urlEncode(e.getValue()))
                 .forEach(payload::add);
 
         return payload.toString();
