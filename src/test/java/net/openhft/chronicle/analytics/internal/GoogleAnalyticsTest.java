@@ -5,19 +5,21 @@ package net.openhft.chronicle.analytics.internal;
 
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-import java.time.LocalTime;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
-import static net.openhft.chronicle.analytics.internal.FilesUtil.removeLastUsedFileTimeStampSecond;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
-//@Disabled(/* failing test https://teamcity.chronicle.software/buildConfiguration/Chronicle_BuildAll_Build/677499?hideProblemsFromDependencies=false&hideTestsFromDependencies=false&expandBuildChangesSection=true&expandBuildTestsSection=true */)
 final class GoogleAnalyticsTest {
+
+    @TempDir
+    Path tempDir;
 
     @Test
     void jsonFor() {
@@ -67,8 +69,11 @@ final class GoogleAnalyticsTest {
 
     @Test
     void attemptToSendOneShot() {
-        removeLastUsedFileTimeStampSecond();
+        final Path last = tempDir.resolve("oneshot.last");
         GoogleAnalytics4 googleAnalytics = (GoogleAnalytics4) new VanillaAnalyticsBuilder("", "")
+                .withLastUsedFilePath(last)
+                .withSecondOfDaySupplier(() -> 10)
+                .withClientIdFileName(tempDir.resolve("oneshot.client.id").toString())
                 .withFrequencyLimit(2, 1, TimeUnit.HOURS)
                 .withReportDespiteJUnit()
                 .build();
@@ -83,16 +88,16 @@ final class GoogleAnalyticsTest {
         final int messages = 5;
         final TimeUnit timeUnit = TimeUnit.SECONDS;
         final long duration = 1;
-        removeLastUsedFileTimeStampSecond();
+        final Path last = tempDir.resolve("reset.last");
         final GoogleAnalytics4 googleAnalytics = (GoogleAnalytics4) new VanillaAnalyticsBuilder("", "")
+                .withLastUsedFilePath(last)
+                .withSecondOfDaySupplier(() -> 20)
+                .withClientIdFileName(tempDir.resolve("reset.client.id").toString())
                 .withFrequencyLimit(messages, duration, timeUnit)
                 .withReportDespiteJUnit()
                 .build();
 
-        /* This test would fail if run concurrently from two different JVMs,
-        therefore it's only run if the googleAnalytics instance is not muted (update in agreement with Rob)
-        */
-        assumeFalse(googleAnalytics.muted);
+        assertFalse(googleAnalytics.muted);
         for (int i = 0; i < messages; i++) {
             assertTrue(googleAnalytics.attemptToSend(), "Round " + i);
         }
@@ -111,17 +116,24 @@ final class GoogleAnalyticsTest {
 
     @Test
     void attemptToSendLastUsedLimit() {
-        removeLastUsedFileTimeStampSecond();
+        final Path last = tempDir.resolve("throttle.last");
+        final String clientId = tempDir.resolve("throttle.client.id").toString();
+        final AtomicInteger second = new AtomicInteger(30);
 
         for (int i = 0; i < 2; i++) {
-            waitForNewSecond();
+            second.incrementAndGet();
             GoogleAnalytics4 googleAnalytics = (GoogleAnalytics4) new VanillaAnalyticsBuilder("", "")
+                    .withLastUsedFilePath(last)
+                    .withSecondOfDaySupplier(second::get)
+                    .withClientIdFileName(clientId)
                     .withFrequencyLimit(1, 1, TimeUnit.HOURS)
                     .withReportDespiteJUnit()
                     .build();
 
-            // It is now likely that this instance is creates on the same second of the day
             GoogleAnalytics4 googleAnalytics2 = (GoogleAnalytics4) new VanillaAnalyticsBuilder("", "")
+                    .withLastUsedFilePath(last)
+                    .withSecondOfDaySupplier(second::get)
+                    .withClientIdFileName(clientId)
                     .withFrequencyLimit(1, 1, TimeUnit.HOURS)
                     .withReportDespiteJUnit()
                     .build();
@@ -130,15 +142,6 @@ final class GoogleAnalyticsTest {
             // Because googleAnalytics2 was created on the same second as the previous,
             // no send should be made
             assertFalse(googleAnalytics2.attemptToSend());
-
-        }
-    }
-
-    private void waitForNewSecond() {
-        final int lastSecond = LocalTime.now().toSecondOfDay();
-        // Wait for a fresh second
-        while (LocalTime.now().toSecondOfDay() == lastSecond) {
-            Thread.yield();
         }
     }
 

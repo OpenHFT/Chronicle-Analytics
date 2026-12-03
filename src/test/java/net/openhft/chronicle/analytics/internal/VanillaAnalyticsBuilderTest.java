@@ -5,7 +5,9 @@ package net.openhft.chronicle.analytics.internal;
 
 import net.openhft.chronicle.analytics.Analytics;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -77,8 +79,10 @@ class VanillaAnalyticsBuilderTest {
     }
 
     @Test
-    void withReportDespiteJUnit() {
-        assertInstanceOf(GoogleAnalytics4.class, newInstance().withReportDespiteJUnit().build());
+    void withReportDespiteJUnit(@TempDir Path directory) {
+        VanillaAnalyticsBuilder builder = newInstance().withLastUsedFilePath(directory.resolve("last"));
+        builder.withClientIdFileName(directory.resolve("client.id").toString());
+        assertInstanceOf(GoogleAnalytics4.class, builder.withReportDespiteJUnit().build());
     }
 
     @Test
