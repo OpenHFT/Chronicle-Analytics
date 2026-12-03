@@ -95,7 +95,7 @@ Configuration of the builder may be done using the following methods:
 |Builder   |withClientIdFileName​(String clientIdFileName)|Specifies a custom file name to use when storing a persistent client id used to identify returning users.
 |Builder   |withDebugLogger​(Consumer<String> debugLogger)|Specifies a custom logger that will receive debug messages.
 |Builder   |withErrorLogger​(Consumer<String> errorLogger)|Specifies a custom logger that will receive error messages.
-|Builder   |withFrequencyLimit​(long duration, TimeUnit timeUnit)|Limits the frequency by which events can be sent upstream to Google Analytics.
+|Builder   |withFrequencyLimit​(int messages, long duration, TimeUnit timeUnit)|Limits attempts to send events. With a positive allowance and duration, the next window starts on an attempt after the duration has elapsed. A zero duration disables the limit.
 |Builder   |withReportDespiteJUnit()|Specifies that reporting shall be made even though JUnit test classes are available to the classloader.
 |Builder   |withUrl​(String url)|Specifies a custom URL to use when connecting to Google Analytics.
 |===
