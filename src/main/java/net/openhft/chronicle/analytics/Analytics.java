@@ -102,6 +102,8 @@ public interface Analytics {
          * @param duration length of the window
          * @param timeUnit for the provided duration.
          * @return this builder
+         * @throws IllegalArgumentException if messages or duration is negative, or if a positive
+         *         duration is specified with zero messages
          */
         @NotNull
         Builder withFrequencyLimit(int messages, long duration, @NotNull TimeUnit timeUnit);

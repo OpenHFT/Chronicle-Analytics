@@ -38,7 +38,7 @@ otherwise. |Unit test forces both branches.
 |CA-FN-006 |Persist a stable client identifier across runs using the configured client-id file and
 create one when missing. |`ClientIdUtilTest` exercises generation and reuse.
 |CA-FN-007 |Respect `withFrequencyLimit(int,long,TimeUnit)` by dropping events beyond the configured
-rate within the duration window. |`GoogleAnalyticsTest` covers rate limiting reset and cap.
+rate within the duration window. Zero duration disables limiting. A positive duration requires at least one message. |`GoogleAnalyticsTest` covers rate limiting reset and cap.
 |CA-FN-008 |HTTP publishing must be asynchronous and never block the caller thread beyond the
 attempt-to-send eligibility checks. |Implementation delegates to single-thread executor.
 |CA-FN-009 |Provide a mute implementation that records drops for testing while emitting no

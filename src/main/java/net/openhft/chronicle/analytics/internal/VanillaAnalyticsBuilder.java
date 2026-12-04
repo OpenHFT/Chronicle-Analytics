@@ -75,6 +75,9 @@ public final class VanillaAnalyticsBuilder implements Analytics.Builder, Analyti
         if (duration < 0) {
             throw new IllegalArgumentException("duration must not be negative, was " + duration);
         }
+        if (messages == 0 && duration > 0) {
+            throw new IllegalArgumentException("A positive duration requires at least one message");
+        }
         this.messages = messages;
         this.duration = duration;
         this.timeUnit = timeUnit;
