@@ -6,11 +6,14 @@ package net.openhft.chronicle.analytics.internal;
 import net.openhft.chronicle.analytics.Analytics;
 import org.jetbrains.annotations.NotNull;
 
+import java.nio.file.Path;
+import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 /**
  * Default {@link Analytics.Builder} and {@link AnalyticsConfiguration} implementation.
@@ -41,6 +44,8 @@ public final class VanillaAnalyticsBuilder implements Analytics.Builder, Analyti
     private String clientIdFileName = Optional.ofNullable(System.getProperty("user.home")).orElse(".") + "/.chronicle.analytics.client.id";
     private String url = "https://www.google-analytics.com/mp/collect";
     private boolean reportDespiteJUnit;
+    private Path lastUsedFilePath;
+    private IntSupplier secondOfDaySupplier;
 
     public VanillaAnalyticsBuilder(@NotNull final String measurementId, @NotNull final String apiSecret) {
         this.measurementId = measurementId;
@@ -118,9 +123,9 @@ public final class VanillaAnalyticsBuilder implements Analytics.Builder, Analyti
             return MuteAnalytics.INSTANCE;
         else
             if (measurementId.startsWith("UA-")) {
-                return new GoogleAnalytics3(this);
+                return new GoogleAnalytics3(this, lastUsedFilePath(), currentSecondOfDay());
             } else {
-                return new GoogleAnalytics4(this);
+                return new GoogleAnalytics4(this, lastUsedFilePath(), currentSecondOfDay());
             }
     }
 
@@ -183,5 +188,24 @@ public final class VanillaAnalyticsBuilder implements Analytics.Builder, Analyti
     @Override
     public @NotNull String url() {
         return url;
+    }
+
+    VanillaAnalyticsBuilder withLastUsedFilePath(@NotNull final Path lastUsedFilePath) {
+        this.lastUsedFilePath = lastUsedFilePath;
+        return this;
+    }
+
+    VanillaAnalyticsBuilder withSecondOfDaySupplier(@NotNull final IntSupplier secondOfDaySupplier) {
+        this.secondOfDaySupplier = secondOfDaySupplier;
+        return this;
+    }
+
+    @NotNull
+    private Path lastUsedFilePath() {
+        return lastUsedFilePath != null ? lastUsedFilePath : FilesUtil.lastPath();
+    }
+
+    private int currentSecondOfDay() {
+        return secondOfDaySupplier != null ? secondOfDaySupplier.getAsInt() : LocalTime.now().toSecondOfDay();
     }
 }

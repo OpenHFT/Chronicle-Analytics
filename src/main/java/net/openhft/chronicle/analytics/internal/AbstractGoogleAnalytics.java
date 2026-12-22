@@ -6,7 +6,7 @@ package net.openhft.chronicle.analytics.internal;
 import net.openhft.chronicle.analytics.Analytics;
 import org.jetbrains.annotations.NotNull;
 
-import java.time.LocalTime;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -30,10 +30,10 @@ abstract class AbstractGoogleAnalytics implements Analytics {
     private final AtomicInteger sentMessages = new AtomicInteger();
     final boolean muted;
 
-    AbstractGoogleAnalytics(@NotNull final AnalyticsConfiguration configuration) {
+    AbstractGoogleAnalytics(@NotNull final AnalyticsConfiguration configuration, Path lastUsedPath, int currentSecondOfDay) {
         this.configuration = configuration;
         this.clientId = FilesUtil.acquireClientId(configuration.clientIdFileName(), configuration.debugLogger());
-        this.muted = isSameAsLastUsedFileTimeStampSecond(LocalTime.now().toSecondOfDay());
+        this.muted = isSameAsLastUsedFileTimeStampSecond(lastUsedPath, currentSecondOfDay);
     }
 
     @Override

@@ -6,6 +6,7 @@ package net.openhft.chronicle.analytics.internal;
 import net.openhft.chronicle.analytics.Analytics;
 import org.jetbrains.annotations.NotNull;
 
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -24,8 +25,8 @@ import static net.openhft.chronicle.analytics.internal.JsonUtil.jsonElement;
  */
 final class GoogleAnalytics4 extends AbstractGoogleAnalytics implements Analytics {
 
-    GoogleAnalytics4(@NotNull final AnalyticsConfiguration configuration) {
-        super(configuration);
+    GoogleAnalytics4(@NotNull final AnalyticsConfiguration configuration, Path lastUsedPath, int currentSecondOfDay) {
+        super(configuration, lastUsedPath, currentSecondOfDay);
     }
 
     void httpSend(@NotNull String eventName, @NotNull final Map<String, String> eventParameters) {

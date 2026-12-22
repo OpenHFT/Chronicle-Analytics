@@ -6,6 +6,7 @@ package net.openhft.chronicle.analytics.internal;
 import net.openhft.chronicle.analytics.Analytics;
 import org.jetbrains.annotations.NotNull;
 
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -24,8 +25,8 @@ final class GoogleAnalytics3 extends AbstractGoogleAnalytics implements Analytic
 
     private static final String URL_STRING = "https://www.google-analytics.com/collect";
 
-    GoogleAnalytics3(@NotNull final AnalyticsConfiguration configuration) {
-        super(configuration);
+    GoogleAnalytics3(@NotNull final AnalyticsConfiguration configuration, Path lastUsedPath, int currentSecondOfDay) {
+        super(configuration, lastUsedPath, currentSecondOfDay);
     }
 
     void httpSend(@NotNull String eventName, @NotNull final Map<String, String> eventParameters) {

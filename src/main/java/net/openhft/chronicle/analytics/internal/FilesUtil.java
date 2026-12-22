@@ -5,11 +5,11 @@ package net.openhft.chronicle.analytics.internal;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.LocalTime;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
@@ -56,44 +56,41 @@ enum FilesUtil {
         return id;
     }
 
-    static boolean isSameAsLastUsedFileTimeStampSecond(final int currentSecondOfDay) {
-        final Path path = lastPath();
-        try (Stream<String> lines = Files.lines(path, UTF_8)) {
-            final int secondOfDay = lines
-                    .findFirst()
-                    .map(Integer::parseInt)
-                    .orElse(0);
-            final boolean same = (secondOfDay == currentSecondOfDay);
-            if (!same) {
-                // We are on a new second so store the new second
-                touchLastContent(path);
-            }
-            return same;
-        } catch (IOException fileNotFound) {
-            touchLastContent(path);
-        }
+    static boolean isSameAsLastUsedFileTimeStampSecond(@NotNull final Path path, final int currentSecondOfDay) {
+        if (matchesLastSecond(path, currentSecondOfDay))
+            return true;
+        touchLastContent(path, currentSecondOfDay);
         return false;
     }
 
-    static void touchLastContent(Path path) {
+    static boolean matchesLastSecond(Path path, int currentSecondOfDay) {
+        try (BufferedReader reader = Files.newBufferedReader(path, UTF_8)) {
+            String firstLine = reader.readLine();
+            return firstLine != null && Integer.parseInt(firstLine) == currentSecondOfDay;
+        } catch (IOException | NumberFormatException absentOrMalformed) {
+            return false;
+        }
+    }
+
+    static void touchLastContent(Path path, int currentSecondOfDay) {
         try {
-            Files.write(path, Integer.toString(LocalTime.now().toSecondOfDay()).getBytes(UTF_8));
+            Files.write(path, Integer.toString(currentSecondOfDay).getBytes(UTF_8));
         } catch (IOException ignored) {
             // Not much we can do about it...
         }
     }
 
     // Just for test purposes
-    static void removeLastUsedFileTimeStampSecond() {
+    static void removeLastUsedFileTimeStampSecond(@NotNull final Path path) {
         try {
-            Files.deleteIfExists(lastPath());
+            Files.deleteIfExists(path);
         } catch (IOException ioe) {
             // Just for testing so we do not care so much
             ioe.printStackTrace();
         }
     }
 
-    private static Path lastPath() {
+    static Path lastPath() {
         final String fileName = Optional.ofNullable(System.getProperty("user.home"))
                 .orElse(".") +
                 CHRONICLE_ANALYTICS_LAST_FILE_NAME;
