@@ -93,19 +93,13 @@ public interface Analytics {
         /**
          * Limits the frequency by which events can be sent upstream to Google Analytics.
          * <p>
-         * Events that are posted within the provided time limit, counted from the time the last
-         * message was successfully attempted upstream, are silently dropped.
-         * <p>
-         * Thus, the highest rate of messages sent upstream can be calculated using the
-         * following function {@code
-         * <p>
-         * 1.0d/timeUnit.toSeconds(duration)
-         * <p>
-         * }
-         * which yields messages per second.
+         * A positive allowance caps attempts within a window. The initial window is measured
+         * from zero on the monotonic clock. A later attempt starts a fresh window only after
+         * elapsed time exceeds the duration. An attempt exactly at the boundary uses the
+         * current allowance. A zero duration disables the limit.
          *
-         * @param messages max number of messages during the specified duration
-         * @param duration minimum duration between upstream messages.
+         * @param messages number of attempts allowed per window for a positive allowance
+         * @param duration length of the window
          * @param timeUnit for the provided duration.
          * @return this builder
          */

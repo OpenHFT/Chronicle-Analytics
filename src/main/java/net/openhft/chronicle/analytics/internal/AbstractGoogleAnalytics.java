@@ -57,10 +57,10 @@ abstract class AbstractGoogleAnalytics implements Analytics {
             return false;
         }
         if (configuration.duration() > 0) {
-            final long nextThresholdNs = lastSendAttemptNs.get() + configuration.timeUnit().toNanos(configuration.duration());
-            if (System.nanoTime() > nextThresholdNs || nextThresholdNs == 0) {
+            final long now = System.nanoTime();
+            if (windowExpired(lastSendAttemptNs.get(), now, configuration.timeUnit().toNanos(configuration.duration()))) {
                 // Reset
-                lastSendAttemptNs.set(System.nanoTime());
+                lastSendAttemptNs.set(now);
                 sentMessages.set(1);
             } else {
                 if (sentMessages.getAndIncrement() >= configuration.messages()) {
@@ -71,6 +71,10 @@ abstract class AbstractGoogleAnalytics implements Analytics {
             }
         }
         return true;
+    }
+
+    static boolean windowExpired(long startNs, long nowNs, long durationNs) {
+        return nowNs - startNs > durationNs;
     }
 
     AnalyticsConfiguration configuration() {
