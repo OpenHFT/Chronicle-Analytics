@@ -38,6 +38,27 @@ class VanillaAnalyticsBuilderTest {
     }
 
     @Test
+    void zeroAllowanceRejectsAnEnabledWindowBeforeChangingSettings() {
+        VanillaAnalyticsBuilder builder = newInstance();
+        builder.withFrequencyLimit(2, 3, TimeUnit.MINUTES);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> builder.withFrequencyLimit(0, 1, TimeUnit.NANOSECONDS));
+        assertEquals(2, builder.messages());
+        assertEquals(3L, builder.duration());
+        assertEquals(TimeUnit.MINUTES, builder.timeUnit());
+    }
+
+    @Test
+    void zeroAllowanceWithZeroDurationDisablesLimiting() {
+        VanillaAnalyticsBuilder builder = newInstance();
+        builder.withFrequencyLimit(2, 3, TimeUnit.MINUTES);
+        assertSame(builder, builder.withFrequencyLimit(0, 0, TimeUnit.SECONDS));
+        assertEquals(0, builder.messages());
+        assertEquals(0L, builder.duration());
+    }
+
+    @Test
     void withFrequencyLimit() {
         final Analytics.Builder builder = newInstance();
         assertThrows(IllegalArgumentException.class, () ->
